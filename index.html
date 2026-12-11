@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hotel · Tareas</title>
+<style>
+:root{--bg:#f5f3ee;--card:#fff;--tx:#1d2a33;--mut:#6b7780;--ac:#1f5f7a;--ok:#2e8b57;--bad:#c0392b;--bd:#e2ded4;--hl:#e3f1f7}
+@media(prefers-color-scheme:dark){:root{--bg:#14191d;--card:#1e262c;--tx:#eceff1;--mut:#93a0a8;--ac:#5fb3d3;--ok:#4cc38a;--bad:#ef6b5b;--bd:#2f3a42;--hl:#25404e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+header{gap:8px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0}
+header .b{padding:6px 10px;font-size:13px}
+#txt{width:100%;font:inherit;font-size:14px;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);resize:none}
+main{max-width:720px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.hd{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:14px;cursor:pointer}
+.hd.sm{padding:10px 14px}
+.hd b{flex:1}.sub{color:var(--mut);font-size:13px}.ch{width:14px;color:var(--mut)}
+.bg{background:var(--bad);color:#fff;border-radius:20px;padding:1px 9px;font-size:13px;font-weight:600}
+.body{padding:0 12px 12px;border-top:1px solid var(--bd)}
+.room{border:1px solid var(--bd);border-radius:10px;margin-top:8px}
+.room .in{padding:4px 12px 12px;border-top:1px solid var(--bd)}
+.room.on{background:var(--hl);border:2px solid var(--ac)}
+.room.on .in{border-top-color:var(--ac)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.b{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}
+.b.pr{background:var(--ac);color:#fff;border-color:var(--ac)}.b.dg{background:var(--bad);color:#fff;border-color:var(--bad)}
+.b.red{color:var(--bad)}
+.t{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--bd)}
+.t span{flex:1;word-break:break-word}.t.done span{text-decoration:line-through;color:var(--mut)}
+.ck{width:28px;height:28px;border-radius:50%;border:2px solid var(--mut);background:none;color:#fff;font-size:15px;cursor:pointer;flex:none}
+.done .ck{background:var(--ok);border-color:var(--ok)}
+.x{background:none;border:0;color:var(--bad);font-size:22px;cursor:pointer;padding:0 6px}
+.th{width:44px;height:44px;object-fit:cover;border-radius:6px;cursor:pointer;flex:none}
+.x.cam{color:var(--mut);font-size:18px}
+.add{display:flex;gap:8px;margin-top:10px}
+input{font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);width:100%}
+.add input{flex:1}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+#modal[hidden]{display:none}
+.box{background:var(--card);border-radius:14px;padding:18px;width:100%;max-width:380px}
+.box h3{margin:0 0 6px}.box p{margin:0 0 10px;color:var(--mut);word-break:break-word}
+.box label{display:block;font-size:13px;color:var(--mut);margin-top:8px}
+.box .row{justify-content:flex-end}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:30}
+#toast[hidden]{display:none}
+#print{display:none}
+@media print{
+ body>*:not(#print){display:none!important}
+ #print{display:block;color:#000;background:#fff;font:13px/1.4 Arial,sans-serif}
+ #print h1{font-size:20px;margin:0}#print h2{font-size:16px;margin:16px 0 4px;border-bottom:1px solid #999}
+ #print h3{font-size:14px;margin:8px 0 2px}#print ul{margin:0;padding-left:18px;list-style:none}
+ #print .d{color:#555;font-size:12px}#print h3,#print li{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header><h1>🏨 Tareas del hotel</h1><div style="display:flex;gap:6px"><button class="b" id="pcopy">Copia</button><button class="b" id="ptxt">Texto</button><button class="b" id="pall">PDF</button></div></header>
+<main id="app"></main>
+<input type="file" id="file" accept=".json,application/json,text/plain" hidden>
+<input type="file" id="img" accept="image/*" hidden>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<div id="modal" hidden></div>
+<div id="toast" hidden></div>
+<div id="print"></div>
+<script>
+const KEY='hotel-tareas-v3',$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const kk=r=>r.n+r.s;
+const fname=f=>/^\d+$/.test(f)?'Planta '+f:f;
+function seed(){const floors={};for(let f=2;f<=10;f++){floors[f]=[];for(let i=1;i<=25;i++){if(i===13)continue;const n=String(f*100+i);if(i===25)['A','B'].forEach(s=>floors[f].push({n,s,tasks:[]}));else floors[f].push({n,s:'',tasks:[]})}}return{floors}}
+let db=null;try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!db||!db.floors){try{const o=JSON.parse(localStorage.getItem('hotel-tareas-v2'));if(o&&o.floors){for(const f in o.floors)o.floors[f]=o.floors[f].filter(r=>!(r.n.endsWith('13')&&!r.s&&!r.tasks.length));db=o}}catch(e){}}
+if(!db||!db.floors)db=seed();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){toast('No se pudo guardar en este navegador');return false}}
+save();
+const open={f:new Set(),r:new Set()};
+const pend=r=>r.tasks.filter(t=>!t.done).length;
+const allRooms=()=>Object.values(db.floors).flat();
+function findRoom(f,k){return db.floors[f].find(r=>kk(r)===k)}
+let tm;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tm);tm=setTimeout(()=>t.hidden=true,2500)}
+
+function ask({title,text='',html='',fields=[],ok='Aceptar',danger=false}){return new Promise(res=>{
+ const m=$('#modal');
+ m.innerHTML=`<div class="box"><h3>${esc(title)}</h3><p>${esc(text)}</p>${html}${fields.map((x,i)=>`<label>${esc(x.l)}<input id="f${i}" value="${esc(x.v||'')}" maxlength="${x.max||60}"></label>`).join('')}<div class="row"><button class="b" id="mc">Cancelar</button><button class="b ${danger?'dg':'pr'}" id="mo">${esc(ok)}</button></div></div>`;
+ m.hidden=false;
+ const done=v=>{m.hidden=true;m.innerHTML='';res(v)};
+ $('#mc').onclick=()=>done(null);
+ $('#mo').onclick=()=>done(fields.map((_,i)=>$('#f'+i).value.trim()));
+ m.onclick=e=>{if(e.target===m)done(null)};
+ m.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')$('#mo').click()});
+ const f0=$('#f0');if(f0)f0.focus();
+})}
+
+function render(){
+ let h='';
+ for(const f of Object.keys(db.floors)){
+  const rs=db.floors[f],p=rs.reduce((a,r)=>a+pend(r),0),o=open.f.has(f);
+  h+=`<section class="card"><button class="hd" data-a="tf" data-f="${esc(f)}"><span class="ch">${o?'▾':'▸'}</span><b>${esc(fname(f))}</b><span class="sub">${rs.length} hab.</span>${p?`<span class="bg">${p}</span>`:''}</button>`;
+  if(o){
+   h+=`<div class="body"><div class="row"><button class="b pr" data-a="ar" data-f="${esc(f)}">+ Habitación</button><button class="b pr" data-a="atf" data-f="${esc(f)}">+ Tarea a todas</button><button class="b" data-a="pf" data-f="${esc(f)}">PDF planta</button><button class="b" data-a="xf" data-f="${esc(f)}">Texto planta</button><button class="b" data-a="ef" data-f="${esc(f)}">Renombrar</button><button class="b red" data-a="df" data-f="${esc(f)}">Eliminar planta</button></div>`;
+   for(const r of rs){
+    const K=kk(r),ro=open.r.has(K),pp=pend(r);
+    h+=`<div class="room${ro?' on':''}"><button class="hd sm" data-a="tr" data-f="${esc(f)}" data-k="${esc(K)}"><span class="ch">${ro?'▾':'▸'}</span><b>${esc(kk(r))}</b>${pp?`<span class="bg">${pp}</span>`:''}</button>`;
+    if(ro){
+     h+=`<div class="in">`;
+     if(!r.tasks.length)h+=`<p class="sub">Sin tareas.</p>`;
+     for(const t of r.tasks)h+=`<div class="t ${t.done?'done':''}"><button class="ck" data-a="tt" data-f="${esc(f)}" data-k="${esc(K)}" data-t="${t.id}" aria-label="Marcar">${t.done?'✓':''}</button><span>${esc(t.x)}</span>${t.img?`<img class="th" src="${t.img}" alt="foto" data-a="vi" data-f="${esc(f)}" data-k="${esc(K)}" data-t="${t.id}">`:`<button class="x cam" data-a="ai" data-f="${esc(f)}" data-k="${esc(K)}" data-t="${t.id}" aria-label="Añadir foto">📷</button>`}<button class="x" data-a="dt" data-f="${esc(f)}" data-k="${esc(K)}" data-t="${t.id}" aria-label="Eliminar">×</button></div>`;
+     h+=`<div class="add"><input id="in-${esc(K)}" placeholder="Nueva tarea..." maxlength="120" data-k="${esc(K)}" data-f="${esc(f)}"><button class="b pr" data-a="at" data-f="${esc(f)}" data-k="${esc(K)}">Añadir</button></div>`;
+     h+=`<div class="row"><button class="b" data-a="er" data-f="${esc(f)}" data-k="${esc(K)}">Editar</button><button class="b" data-a="pr" data-f="${esc(f)}" data-k="${esc(K)}">PDF</button><button class="b red" data-a="dr" data-f="${esc(f)}" data-k="${esc(K)}">Eliminar habitación</button></div></div>`;
+    }
+    h+=`</div>`;
+   }
+   h+=`</div>`;
+  }
+  h+=`</section>`;
+ }
+ h+=`<button class="b pr" data-a="af">+ Añadir planta</button>`;
+ const sy=scrollY;$('#app').innerHTML=h;scrollTo(0,sy);
+}
+
+async function addTask(f,k){
+ const inp=$('#in-'+CSS.escape(k)),v=inp?inp.value.trim():'';
+ if(!v)return toast('Escribe la tarea');
+ const r=await ask({title:'¿Añadir tarea?',text:`Habitación ${k}: ${v}`,ok:'Añadir'});
+ if(!r)return;
+ findRoom(f,k).tasks.push({id:uid(),x:v,done:false});save();render();
+}
+function validRoom(n,s,f,old){
+ if(!n)return'Escribe un nombre';
+ if(s&&s!=='A'&&s!=='B')return'El lado debe ser A, B o vacío';
+ if(n+s!==old&&allRooms().some(r=>kk(r)===n+s))return'Esa habitación ya existe';
+ return''
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.add input'))addTask(e.target.dataset.f,e.target.dataset.k)});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const{a,f,k,t}=b.dataset;
+ if(a==='tf'){open.f.has(f)?open.f.delete(f):open.f.add(f);render()}
+ else if(a==='tr'){open.r.has(k)?open.r.delete(k):open.r.add(k);render()}
+ else if(a==='at')addTask(f,k);
+ else if(a==='tt'){
+  const r=findRoom(f,k),tk=r.tasks.find(x=>x.id===t);
+  const ok=await ask({title:tk.done?'¿Marcar como pendiente?':'¿Marcar como hecha?',text:`Hab. ${k}: ${tk.x}`,ok:'Sí, confirmar'});
+  if(ok){tk.done=!tk.done;save();render()}
+ }
+ else if(a==='dt'){
+  const r=findRoom(f,k),tk=r.tasks.find(x=>x.id===t);
+  const ok=await ask({title:'¿Eliminar tarea?',text:`Hab. ${k}: ${tk.x}`,ok:'Eliminar',danger:true});
+  if(ok){r.tasks=r.tasks.filter(x=>x.id!==t);save();render()}
+ }
+ else if(a==='ar'){
+  const v=await ask({title:`Añadir habitación a ${fname(f)}`,fields:[{l:'Nombre / número',v:'',max:12},{l:'Lado (A o B, opcional)',v:'',max:1}],ok:'Añadir'});
+  if(!v)return;
+  const n=v[0],s=v[1].toUpperCase(),err=validRoom(n,s,f,'');
+  if(err)return toast(err);
+  db.floors[f].push({n,s,tasks:[]});db.floors[f].sort((x,y)=>x.n.localeCompare(y.n,undefined,{numeric:true})||x.s.localeCompare(y.s));save();render();
+ }
+ else if(a==='er'){
+  const r=findRoom(f,k);
+  const v=await ask({title:`Editar habitación ${k}`,fields:[{l:'Nombre / número',v:r.n,max:12},{l:'Lado (A o B, opcional)',v:r.s,max:1}],ok:'Guardar cambios'});
+  if(!v)return;
+  const n=v[0],s=v[1].toUpperCase(),err=validRoom(n,s,f,k);
+  if(err)return toast(err);
+  if(open.r.delete(k))open.r.add(n+s);
+  r.n=n;r.s=s;db.floors[f].sort((x,y)=>x.n.localeCompare(y.n,undefined,{numeric:true})||x.s.localeCompare(y.s));save();render();
+ }
+ else if(a==='dr'){
+  const r=findRoom(f,k);
+  const ok=await ask({title:`¿Eliminar habitación ${k}?`,text:r.tasks.length?`Se borrarán también sus ${r.tasks.length} tareas.`:'Esta acción no se puede deshacer.',ok:'Eliminar',danger:true});
+  if(ok){db.floors[f]=db.floors[f].filter(x=>kk(x)!==k);open.r.delete(k);save();render()}
+ }
+ else if(a==='ai'){imgTarget={f,k,t};elegirFoto()}
+ else if(a==='vi')verFoto(f,k,t);
+ else if(a==='atf'){
+  const rs=db.floors[f];
+  if(!rs.length)return toast('La planta no tiene habitaciones');
+  const v=await ask({title:'Tarea para toda la planta',text:`${fname(f)}: se añadirá a las ${rs.length} habitaciones.`,fields:[{l:'Tarea',v:'',max:120}],ok:'Añadir a todas'});
+  if(!v)return;
+  if(!v[0])return toast('Escribe la tarea');
+  rs.forEach(r=>r.tasks.push({id:uid(),x:v[0],done:false}));save();render();toast('Tarea añadida a '+rs.length+' habitaciones');
+ }
+ else if(a==='af'){
+  const v=await ask({title:'Añadir planta',fields:[{l:'Nombre (ej. 11 o Azotea)',v:'',max:30}],ok:'Añadir'});
+  if(!v)return;
+  const n=v[0].replace(/^planta\s+(\d+)$/i,'$1');
+  if(!n)return toast('Escribe un nombre');
+  if(db.floors[n])return toast('Esa planta ya existe');
+  db.floors[n]=[];open.f.add(n);save();render();
+ }
+ else if(a==='ef'){
+  const v=await ask({title:`Renombrar ${fname(f)}`,fields:[{l:'Nuevo nombre',v:fname(f),max:30}],ok:'Guardar cambios'});
+  if(!v)return;
+  const n=v[0].replace(/^planta\s+(\d+)$/i,'$1');
+  if(!n||n===f)return;
+  if(db.floors[n])return toast('Esa planta ya existe');
+  db.floors=Object.fromEntries(Object.entries(db.floors).map(([x,r])=>[x===f?n:x,r]));
+  if(open.f.delete(f))open.f.add(n);save();render();
+ }
+ else if(a==='df'){
+  const rs=db.floors[f],nt=rs.reduce((a,r)=>a+r.tasks.length,0);
+  const ok=await ask({title:`¿Eliminar ${fname(f)}?`,text:`Se borrarán sus ${rs.length} habitaciones y ${nt} tareas. No se puede deshacer.`,ok:'Eliminar',danger:true});
+  if(ok){rs.forEach(r=>open.r.delete(kk(r)));delete db.floors[f];open.f.delete(f);save();render()}
+ }
+ else if(a==='pf')pdf(fname(f),[f]);
+ else if(a==='xf')verTexto(fname(f),[f]);
+ else if(a==='pr')pdf(`Habitación ${k}`,[f],k);
+});
+$('#pall').onclick=()=>pdf('Hotel · Tareas pendientes',Object.keys(db.floors));
+
+function wrapTxt(t,max){
+ const out=[];let cur='';
+ for(let w of String(t).split(/\s+/)){
+  while(w.length>max){if(cur){out.push(cur);cur=''}out.push(w.slice(0,max));w=w.slice(max)}
+  if(!cur)cur=w;else if((cur+' '+w).length<=max)cur+=' '+w;else{out.push(cur);cur=w}
+ }
+ if(cur||!out.length)out.push(cur);return out;
+}
+function pdfBytes(lines){
+ const W=595,H=842,M=50;
+ const enc=s=>{let o='';for(const ch of String(s)){let c=ch.charCodeAt(0);if(c>255)c=({8364:128,8216:39,8217:39,8220:34,8221:34,8211:45,8212:45})[c]||63;o+=String.fromCharCode(c)}return o.replace(/[\\()]/g,'\\$&')};
+ const pages=[[]],pimg=[new Set()],imgs=[];let y=H-M;
+ for(const l of lines){
+  if(l.img){
+   const ind=l.ind||0;let dw=Math.min(180,W-2*M-ind),dh=dw*l.img.h/l.img.w;
+   if(dh>200){dh=200;dw=dh*l.img.w/l.img.h}
+   y-=l.pre||0;
+   if(y-dh<M){pages.push([]);pimg.push(new Set());y=H-M}
+   y-=dh;let idx=imgs.findIndex(z=>z.url===l.img.url);if(idx<0){imgs.push(l.img);idx=imgs.length-1}
+   pimg[pimg.length-1].add(idx);
+   pages[pages.length-1].push(`q ${dw.toFixed(1)} 0 0 ${dh.toFixed(1)} ${M+ind} ${y.toFixed(1)} cm /Im${idx} Do Q`);
+   y-=l.gap||4;continue;
+  }
+  const sz=l.sz||11,lead=sz*1.45,ind=l.ind||0;
+  const max=Math.floor((W-2*M-ind)/(sz*(l.b?0.56:0.52)));
+  y-=l.pre||0;
+  let first=true;
+  for(const p of wrapTxt(l.t,max)){
+   if(y-lead<M){pages.push([]);pimg.push(new Set());y=H-M}
+   y-=lead;const Y=+y.toFixed(1),pg=pages[pages.length-1];
+   pg.push(`q ${l.g?'0.45':'0'} g BT /${l.b?'F2':'F1'} ${sz} Tf ${M+ind} ${Y} Td (${enc(p)}) Tj ET Q`);
+   if(l.mk&&first){
+    const s=7,x=M+ind-18,v=Y+1;
+    pg.push(l.mk==='x'?`q 0.85 0.1 0.1 RG 1.7 w 1 J ${x} ${v} m ${x+s} ${v+s} l S ${x} ${v+s} m ${x+s} ${v} l S Q`:`q 0.1 0.6 0.25 RG 1.9 w 1 J 1 j ${x} ${+(v+s*0.45).toFixed(1)} m ${+(x+s*0.38).toFixed(1)} ${v} l ${x+s} ${v+s} l S Q`);
+   }
+   first=false;
+  }
+  y-=l.gap||0;
+ }
+ const objs=[];
+ objs[1]='<</Type/Catalog/Pages 2 0 R>>';
+ objs[2]=`<</Type/Pages/Kids[${pages.map((_,i)=>`${5+i*2} 0 R`).join(' ')}]/Count ${pages.length}>>`;
+ objs[3]='<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>';
+ objs[4]='<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>';
+ pages.forEach((c,i)=>{const n=5+i*2,st=c.join('\n');
+  objs[n]=`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>${pimg[i].size?`/XObject<<${[...pimg[i]].map(j=>`/Im${j} ${5+pages.length*2+j} 0 R`).join(' ')}>>`:''}>>/Contents ${n+1} 0 R>>`;
+  objs[n+1]=`<</Length ${st.length}>>\nstream\n${st}\nendstream`;
+ });
+ imgs.forEach((im,j)=>{const bin=atob(im.url.split(',')[1]);objs[5+pages.length*2+j]=`<</Type/XObject/Subtype/Image/Width ${im.w}/Height ${im.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${bin.length}>>
+stream
+${bin}
+endstream`});
+ let out='%PDF-1.4\n';const offs=[];
+ for(let i=1;i<objs.length;i++){offs[i]=out.length;out+=`${i} 0 obj\n${objs[i]}\nendobj\n`}
+ const xr=out.length;
+ out+=`xref\n0 ${objs.length}\n0000000000 65535 f \n`+offs.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${objs.length}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`;
+ const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return u;
+}
+async function sharePdf(bytes,name,type='application/pdf'){
+ const file=new File([bytes],name,{type});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1500);toast('Archivo descargado');
+}
+function pdf(title,floors,only){
+ const lines=[{t:title,sz:20,b:1},{t:new Date().toLocaleString('es-ES'),sz:10,gap:6}];let n=0;
+ for(const f of floors){
+  const rs=db.floors[f].filter(r=>only?kk(r)===only:r.tasks.length);
+  if(!rs.length)continue;
+  lines.push({t:fname(f),sz:15,b:1,pre:12});
+  for(const r of rs){
+   n++;lines.push({t:'Habitación '+kk(r),sz:12,b:1,pre:6});
+   if(!r.tasks.length)lines.push({t:'Sin tareas',ind:14});
+   else r.tasks.forEach(t=>{lines.push({t:t.x,ind:32,mk:t.done?'v':'x',g:t.done});if(t.img&&t.iw)lines.push({img:{url:t.img,w:t.iw,h:t.ih},ind:32,pre:2,gap:4})});
+  }
+ }
+ if(!n)return toast('No hay habitaciones con tareas');
+ const name=title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\W+/g,'_').replace(/^_|_$/g,'')+'.pdf';
+ sharePdf(pdfBytes(lines),name);
+}
+
+
+
+let imgTarget=null;
+function comprimir(file,max=720,q=.55){return new Promise((res,rej)=>{
+ const u=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(im.width*r));c.height=Math.max(1,Math.round(im.height*r));
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+  URL.revokeObjectURL(u);res({url:c.toDataURL('image/jpeg',q),w:c.width,h:c.height})};
+ im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u;
+})}
+const onFoto=async e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file||!imgTarget)return;const g=imgTarget;
+ let c;try{c=await comprimir(file)}catch(x){return toast('No se pudo leer la imagen')}
+ const kb=Math.round(c.url.length*0.75/1024);
+ const ok=await ask({title:'¿Adjuntar esta foto?',text:`Se guardará comprimida (unos ${kb} KB).`,html:`<img src="${c.url}" alt="" style="width:100%;max-height:260px;object-fit:contain;border-radius:8px;margin-bottom:8px">`,ok:'Adjuntar'});
+ if(!ok)return;
+ const r=findRoom(g.f,g.k),tk=r&&r.tasks.find(x=>x.id===g.t);if(!tk)return;
+ const old={img:tk.img,iw:tk.iw,ih:tk.ih};
+ tk.img=c.url;tk.iw=c.w;tk.ih=c.h;
+ if(!save()){Object.assign(tk,old);return toast('No hay espacio para más fotos en este navegador')}
+ render();
+};
+$('#img').onchange=onFoto;$('#cam').onchange=onFoto;
+function elegirFoto(){
+ const m=$('#modal');
+ m.innerHTML=`<div class="box"><h3>Añadir foto</h3><div class="row" style="flex-direction:column"><button class="b pr" id="fc">📷 Hacer foto con la cámara</button><button class="b" id="fg">🖼️ Elegir de la galería</button><button class="b" id="fx">Cancelar</button></div></div>`;
+ m.hidden=false;
+ const close=()=>{m.hidden=true;m.innerHTML=''};
+ $('#fx').onclick=close;m.onclick=e=>{if(e.target===m)close()};
+ $('#fc').onclick=()=>{close();$('#cam').click()};
+ $('#fg').onclick=()=>{close();$('#img').click()};
+}
+function verFoto(f,k,t){
+ const r=findRoom(f,k),tk=r&&r.tasks.find(x=>x.id===t);if(!tk||!tk.img)return;
+ const m=$('#modal');
+ m.innerHTML=`<div class="box"><h3>${esc(tk.x)}</h3><img src="${tk.img}" alt="" style="width:100%;border-radius:8px;margin-bottom:8px"><div class="row"><button class="b" id="vc">Cambiar</button><button class="b red" id="vq">Quitar</button><button class="b pr" id="vx">Cerrar</button></div></div>`;
+ m.hidden=false;
+ const close=()=>{m.hidden=true;m.innerHTML=''};
+ $('#vx').onclick=close;m.onclick=e=>{if(e.target===m)close()};
+ $('#vc').onclick=()=>{close();imgTarget={f,k,t};elegirFoto()};
+ $('#vq').onclick=async()=>{close();const ok=await ask({title:'¿Quitar la foto?',text:tk.x,ok:'Quitar',danger:true});if(ok){delete tk.img;delete tk.iw;delete tk.ih;save();render()}};
+}
+function fotosDe(floors){
+ const o=[];
+ for(const f of floors)for(const r of db.floors[f])r.tasks.forEach((x,i)=>{
+  if(!x.img)return;
+  const b=atob(x.img.split(',')[1]),u=new Uint8Array(b.length);for(let j=0;j<b.length;j++)u[j]=b.charCodeAt(j);
+  o.push({name:'hab-'+kk(r).replace(/\W+/g,'_')+'-'+(i+1)+'.jpg',bytes:u});
+ });
+ return o;
+}
+function textoDe(title,floors){
+ let t=`*${title}*\n${new Date().toLocaleDateString('es-ES')}`,n=0;
+ for(const f of floors){
+  const rs=db.floors[f].filter(r=>r.tasks.length);
+  if(!rs.length)continue;
+  if(floors.length>1)t+=`\n\n*${fname(f).toUpperCase()}*`;
+  for(const r of rs){n++;t+=`\n\n*Habitación ${kk(r)}*`;r.tasks.forEach(x=>t+=`\n- ${x.done?'✅':'❌'} ${x.x}${x.img?' 📷':''}`)}
+ }
+ return n?t:'';
+}
+function verTexto(title,floors){
+ const t=textoDe(title,floors);
+ if(!t)return toast('No hay habitaciones con tareas');
+ const ph=fotosDe(floors),m=$('#modal');
+ m.innerHTML=`<div class="box"><h3>Texto para WhatsApp</h3><p>❌ pendiente · ✅ hecha${ph.length?` · 📷 ${ph.length} foto(s) al compartir`:''}</p><textarea id="txt" readonly rows="11">${esc(t)}</textarea><div class="row"><button class="b pr" id="tc">Copiar</button><button class="b" id="ts">Compartir</button><button class="b" id="tf">Archivo .txt</button><button class="b" id="tx">Cerrar</button></div></div>`;
+ m.hidden=false;
+ const close=()=>{m.hidden=true;m.innerHTML=''};
+ $('#tx').onclick=close;m.onclick=e=>{if(e.target===m)close()};
+ $('#tc').onclick=async()=>{try{await navigator.clipboard.writeText(t)}catch(e){const a=$('#txt');a.select();document.execCommand('copy')}toast('Texto copiado')};
+ $('#ts').onclick=()=>{
+  if(!navigator.share)return toast('Usa Copiar');
+  const files=ph.map(x=>new File([x.bytes],x.name,{type:'image/jpeg'}));
+  if(files.length&&navigator.canShare&&navigator.canShare({files,text:t}))navigator.share({files,text:t}).catch(()=>{});
+  else navigator.share({text:t}).catch(()=>{});
+ };
+ $('#tf').onclick=()=>sharePdf(new TextEncoder().encode(t),title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\W+/g,'_').replace(/^_|_$/g,'')+'.txt','text/plain');
+}
+$('#ptxt').onclick=()=>verTexto('Hotel · Tareas',Object.keys(db.floors));
+function copiaMenu(){
+ const m=$('#modal');
+ m.innerHTML=`<div class="box"><h3>Copia de seguridad</h3><p>Guarda todos los datos en un archivo para enviarlo (WhatsApp, correo...) y abrirlo en otro navegador.</p><div class="row" style="flex-direction:column"><button class="b pr" id="cx">Crear y compartir copia</button><button class="b" id="ci">Restaurar desde archivo</button><button class="b" id="cc">Cerrar</button></div></div>`;
+ m.hidden=false;
+ const close=()=>{m.hidden=true;m.innerHTML=''};
+ $('#cc').onclick=close;m.onclick=e=>{if(e.target===m)close()};
+ $('#cx').onclick=()=>{close();exportar()};
+ $('#ci').onclick=()=>{close();$('#file').click()};
+}
+async function exportar(){
+ const name='hotel-tareas-'+new Date().toISOString().slice(0,10)+'.json';
+ const blob=new Blob([JSON.stringify({app:'hotel-tareas',date:new Date().toISOString(),floors:db.floors})],{type:'application/json'});
+ try{
+  const file=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Copia hotel'});return}
+ }catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1500);toast('Copia descargada');
+}
+function clean(o){
+ if(!o||typeof o.floors!=='object'||!o.floors)throw 0;
+ const fl={};
+ for(const [f,rs] of Object.entries(o.floors)){
+  if(!Array.isArray(rs))throw 0;
+  fl[String(f)]=rs.map(r=>{if(!r||typeof r.n!=='string')throw 0;return{n:r.n.slice(0,12),s:r.s==='A'||r.s==='B'?r.s:'',tasks:(Array.isArray(r.tasks)?r.tasks:[]).map(t=>({id:String(t.id||uid()),x:String(t.x||'').slice(0,120),done:!!t.done,...(typeof t.img==='string'&&t.img.startsWith('data:image/jpeg;base64,')&&t.iw>0&&t.ih>0?{img:t.img,iw:+t.iw,ih:+t.ih}:{})}))}});
+ }
+ return fl;
+}
+$('#pcopy').onclick=copiaMenu;
+$('#file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ let fl;try{fl=clean(JSON.parse(await f.text()))}catch(x){return toast('Archivo no válido')}
+ const rs=Object.values(fl).flat();
+ const ok=await ask({title:'¿Restaurar copia?',text:`Se reemplazarán TODOS los datos actuales por la copia: ${Object.keys(fl).length} plantas, ${rs.length} habitaciones y ${rs.reduce((a,r)=>a+r.tasks.length,0)} tareas.`,ok:'Restaurar',danger:true});
+ if(!ok)return;
+ db={floors:fl};open.f.clear();open.r.clear();save();render();toast('Copia restaurada');
+};
+render();
+</script>
+</body>
+</html>
